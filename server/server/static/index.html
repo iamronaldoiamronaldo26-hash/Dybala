@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giveaway Tracker Status</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #7c3aed;
+    --accent2: #06d6a0;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 60% 40%, rgba(124,58,237,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(6,214,160,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .logo {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2.5rem;
+    text-align: center;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Link code input screen */
+  #link-screen h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+
+  #link-screen p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .input-group {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  button:hover { opacity: 0.85; }
+  button:active { transform: scale(0.97); }
+
+  .error {
+    color: var(--red);
+    font-size: 0.8rem;
+    font-family: 'Space Mono', monospace;
+    margin-top: 0.75rem;
+    display: none;
+  }
+
+  /* Status screen */
+  #status-screen { display: none; }
+
+  .status-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  .dot.offline {
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    animation: none;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .code-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .stat-value.accent { color: var(--accent2); }
+
+  .last-seen {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-align: center;
+  }
+
+  .refresh-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .refresh-btn:hover { border-color: var(--accent); color: var(--text); opacity: 1; }
+
+  .change-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 0;
+    font-family: 'Space Mono', monospace;
+    cursor: pointer;
+    text-decoration: underline;
+    display: block;
+    text-align: center;
+    margin-top: 0.75rem;
+  }
+
+  .loading { text-align: center; color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">🎉 Tracker Status</div>
+
+  <!-- Link code screen -->
+  <div class="card" id="link-screen">
+    <h1>Enter Link Code</h1>
+    <p>Get the code from the tracker owner</p>
+    <div class="input-group">
+      <input type="text" id="code-input" placeholder="A3F9B2" maxlength="6">
+      <button onclick="connect()">Connect</button>
+    </div>
+    <div class="error" id="error-msg">Invalid link code. Try again.</div>
+  </div>
+
+  <!-- Status screen -->
+  <div class="card" id="status-screen">
+    <div class="status-header">
+      <div class="status-badge">
+        <div class="dot" id="status-dot"></div>
+        <span id="status-text">ONLINE</span>
+      </div>
+      <div class="code-badge" id="code-display"></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Channels</div>
+        <div class="stat-value accent" id="stat-channels">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Webhooks</div>
+        <div class="stat-value" id="stat-webhooks">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Giveaways Today</div>
+        <div class="stat-value accent" id="stat-giveaways">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Ping</div>
+        <div class="stat-value" id="stat-ping">—</div>
+      </div>
+    </div>
+
+    <div class="last-seen" id="last-seen">Last seen: —</div>
+    <button class="refresh-btn" onclick="fetchStatus()">↻ Refresh</button>
+    <button class="change-btn" onclick="changeCode()">change code</button>
+  </div>
+</div>
+
+<script>
+  const SERVER = window.location.origin;
+  let currentCode = localStorage.getItem("tracker_code") || "";
+  let autoRefresh;
+
+  if (currentCode) {
+    fetchStatus();
+  }
+
+  async function connect() {
+    const code = document.getElementById("code-input").value.trim().toUpperCase();
+    if (!code || code.length < 6) return;
+    currentCode = code;
+    await fetchStatus();
+  }
+
+  async function fetchStatus() {
+    if (!currentCode) return;
+
+    try {
+      const res = await fetch(`${SERVER}/api/status/${currentCode}`);
+      const data = await res.json();
+
+      if (data.error) {
+        showError();
+        return;
+      }
+
+      localStorage.setItem("tracker_code", currentCode);
+      showStatus(data);
+
+    } catch (e) {
+      showError();
+    }
+  }
+
+  function showStatus(data) {
+    document.getElementById("link-screen").style.display = "none";
+    document.getElementById("status-screen").style.display = "block";
+
+    const online = data.status === "online";
+    document.getElementById("status-dot").className = "dot" + (online ? "" : " offline");
+    document.getElementById("status-text").textContent = online ? "ONLINE" : "OFFLINE";
+    document.getElementById("code-display").textContent = currentCode;
+    document.getElementById("stat-channels").textContent = data.channels ?? "—";
+    document.getElementById("stat-webhooks").textContent = data.webhooks ?? "—";
+    document.getElementById("stat-giveaways").textContent = data.giveaways_today ?? "—";
+    document.getElementById("stat-ping").textContent = data.ping ? `${data.ping}ms` : "—";
+
+    if (data.last_seen) {
+      const d = new Date(data.last_seen + "Z");
+      document.getElementById("last-seen").textContent = `Last seen: ${d.toLocaleTimeString()}`;
+    }
+
+    clearInterval(autoRefresh);
+    autoRefresh = setInterval(fetchStatus, 30000);
+  }
+
+  function showError() {
+    document.getElementById("error-msg").style.display = "block";
+    document.getElementById("link-screen").style.display = "block";
+    document.getElementById("status-screen").style.display = "none";
+    localStorage.removeItem("tracker_code");
+    currentCode = "";
+  }
+
+  function changeCode() {
+    localStorage.removeItem("tracker_code");
+    currentCode = "";
+    clearInterval(autoRefresh);
+    document.getElementById("status-screen").style.display = "none";
+    document.getElementById("link-screen").style.display = "block";
+    document.getElementById("code-input").value = "";
+    document.getElementById("error-msg").style.display = "none";
+  }
+</script>
+</body>
+</html>
